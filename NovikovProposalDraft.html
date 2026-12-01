@@ -572,6 +572,9 @@ const GEN = {
    Составные строки («Фартуки · Брендированные», «Игра, 1 час · минимум 20 000 ₽») tr() режет по « · », «: », «, » и переводит по частям,
    поэтому здесь в основном отдельные названия. Обращение к клиенту — на «voi», кавычки — «ёлочки», как принято в итальянском. */
 const IT_DICT = {
+  /* безалкогольное по позициям (2026-12-01) */
+  "негазированная":"naturale", "газированная":"frizzante", "апельсин":"arancia", "грейпфрут":"pompelmo", "яблоко":"mela", "морковь":"carota", "сельдерей":"sedano",
+  "эспрессо-тоник":"espresso tonic", "бамбл":"bumble", "Кофейный напиток в ассортименте":"Bevanda al caffè, a scelta",
   /* Казино (вино / коктейли) */
   "Мясная классика":"Classici di carne", "Утка и ягоды":"Anatra e frutti di bosco", "Ростбиф и манго":"Roast beef e mango", "Говядина и тирамису":"Manzo e tiramisù",
   "Цыплёнок и тирамису":"Galletto e tiramisù", "Утка и шоколад":"Anatra e cioccolato", "Фланк и сорбет":"Flank steak e sorbetto", "Палтус и ягоды":"Halibut e frutti di bosco",
@@ -1100,9 +1103,16 @@ function buildCatalog(kind){
     soft.cats.forEach(c => String(c.unit || "").split("·").forEach(part => {
       if (!/₽/.test(part)) return;
       const u = part.split("/").slice(1).join("/").trim(), g = /гост/.test(u);
-      C.soft.push({key:`soft:${L(c)}:${u}`, title:`${L(c)}${g ? "" : ", " + u}`, sub:c.items.map(x => x[0]).join(", "), price:num(part),
+      C.soft.push({key:`soft:${L(c)}:${u}`, grp:L(c), title:`${L(c)}${g ? "" : ", " + u}`, sub:c.items.map(x => x[0]).join(", "), price:num(part),
         per: g ? "guest" : "one", q0: g ? null : 1, unit: g ? "гость" : "шт.", detail:c.items.map(x => x[0])});
     }));
+    /* Вода (0,25 / 0,7 л) и соки-фреши — цена у каждой позиции, как в барной карте лендинга */
+    soft.cats.forEach(c => {
+      if (c.kind === "water" && kind !== "kids") c.items.forEach(([n, d, p1, p2]) => [["0,25 л", p1], ["0,7 л", p2]].forEach(([v, p]) => { if (p)
+        C.soft.push({key:`soft:${L(c)}:${n}:${v}`, grp:L(c), title:`${n}, ${v}`, sub:d || "", price:+p, per:"one", q0:1, unit:"шт.", detail:d ? [d] : []}); }));
+      if (c.kind === "soft") c.items.forEach(([n, d, , p]) => { if (p)
+        C.soft.push({key:`soft:${L(c)}:${n}`, grp:L(c), title:n, sub:d || "", price:+p, per:"one", q0:1, unit:"порц.", detail:d ? [d] : []}); });
+    });
   }
 
   /* Доп. услуги */
@@ -1571,7 +1581,8 @@ function renderForm(){
   <details class="box" data-id="buffet" ${op("buffet", false)}><summary>Фуршет ${cnt(C.buffet.flatMap(g => g.items).map(isOn))}</summary><div class="bx">${buffetHtml}</div></details>
   <details class="box" data-id="drinks" ${op("drinks", false)}><summary>Алкоголь и напитки ${cnt([ST.ff, uffOn(), ...C.soft.map(isOn)]) || (barOn ? `<span class="cnt">${barOn}</span>` : "")}</summary><div class="bx">
     <div class="sub">Free-flow · безлимитный бар (4 часа)</div>${ffHtml}
-    <div class="sub">Безалкогольное</div>${C.soft.map(it => optRow(it)).join("")}
+    ${C.soft.length ? `<details class="sgrp" data-g="soft" ${(SG_OPEN.soft ?? C.soft.some(isOn)) ? "open" : ""}><summary>Безалкогольные напитки <span class="sn">${C.soft.length} вар.</span>${cnt(C.soft.map(isOn))}</summary>
+      ${[...new Set(C.soft.map(it => it.grp))].map(g => `<div class="sub">${esc(g || "")}</div>` + C.soft.filter(it => it.grp === g).map(it => optRow(it)).join("")).join("")}</details>` : ""}
     <div class="sub">Барная карта — по позициям ${barOn ? `<span class="cnt" style="background:var(--red);color:#fff;padding:1px 7px;border-radius:9px">${barOn}</span>` : ""}</div>${barHtml}
   </div></details>
   <details class="box" data-id="svc" ${op("svc", false)}><summary>Доп. услуги ${cnt(C.services.flatMap(g => g.items).map(isOn))}</summary><div class="bx">${svcHtml}</div></details>
