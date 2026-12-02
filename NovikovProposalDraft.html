@@ -1108,7 +1108,7 @@ function buildCatalog(kind){
     }));
     /* Вода (0,25 / 0,7 л) и соки-фреши — цена у каждой позиции, как в барной карте лендинга */
     soft.cats.forEach(c => {
-      if (c.kind === "water" && kind !== "kids") c.items.forEach(([n, d, p1, p2]) => [["0,25 л", p1], ["0,7 л", p2]].forEach(([v, p]) => { if (p)
+      if (c.kind === "water") c.items.forEach(([n, d, p1, p2]) => [["0,25 л", p1], ["0,7 л", p2]].forEach(([v, p]) => { if (p)
         C.soft.push({key:`soft:${L(c)}:${n}:${v}`, grp:L(c), title:`${n}, ${v}`, sub:d || "", price:+p, per:"one", q0:1, unit:"шт.", detail:d ? [d] : []}); }));
       if (c.kind === "soft") c.items.forEach(([n, d, , p]) => { if (p)
         C.soft.push({key:`soft:${L(c)}:${n}`, grp:L(c), title:n, sub:d || "", price:+p, per:"one", q0:1, unit:"порц.", detail:d ? [d] : []}); });
