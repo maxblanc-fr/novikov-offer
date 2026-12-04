@@ -2531,8 +2531,11 @@ async function xlBuild(noVat = false){
       const shRels = zip.file("xl/worksheets/_rels/sheet1.xml.rels") ? await zip.file("xl/worksheets/_rels/sheet1.xml.rels").async("string") : "";
       const drw = zip.file("xl/drawings/drawing1.xml") ? await zip.file("xl/drawings/drawing1.xml").async("string") : "";
       const drwRels = zip.file("xl/drawings/_rels/drawing1.xml.rels") ? await zip.file("xl/drawings/_rels/drawing1.xml.rels").async("string") : "";
-      const used = new Set(), nm = i => { let s = (vName(i) || `Вариант ${i + 1}`).replace(/[\[\]:*?\/\\]/g, " ").replace(/\s+/g, " ").slice(0, 31).trim() || `Вариант ${i + 1}`;
-        while (used.has(s.toLowerCase())) s = s.slice(0, 28) + " " + (i + 1); used.add(s.toLowerCase()); return s; };
+      /* Имя листа считается один раз на вариант (лист + область печати). Раньше второй вызов при имени ≥ 28 символов зацикливался — смета «висла» (КП 26-150, 2026-12-04) */
+      const used = new Set(), names = {}, nm = i => { if (names[i]) return names[i];
+        const base = (vName(i) || `Вариант ${i + 1}`).replace(/[\[\]:*?\/\\]/g, " ").replace(/\s+/g, " ").slice(0, 31).trim() || `Вариант ${i + 1}`;
+        let s = base; for (let n = i + 1; used.has(s.toLowerCase()); n++){ const t = " " + n; s = base.slice(0, 31 - t.length).trim() + t; }
+        used.add(s.toLowerCase()); return names[i] = s; };
       const sheetTag = wb.match(/<sheet [^>]*\/>/)[0], first = nm(0);
       let tags = sheetTag.replace(/name="[^"]*"/, `name="${esc(first)}"`), pas = "";
       let maxId = Math.max(...[...wb.matchAll(/sheetId="(\d+)"/g)].map(m => +m[1]));
