@@ -1158,7 +1158,7 @@ function buildCatalog(kind){
 /* ---------- Состояние ---------- */
 function blank(){
   return {kind:"adult", client:"", contact:"", occasion:"", date:"", start:"19:00", guests:12, kids:10, halls:[], hallHours:0, pkg:"", setId:"", dishes:[],
-    setDishes:null, swapPrice:"", ff:"", ffHours:0, ffPrice:"", ffExt:"", uff:false, uffPrice:"", uffExt:"", uffGuests:"", uffHours:0, sel:{}, bar:{}, custom:[], discount:0, discUnit:"%", showOld:true, noPrice:false, setsFull:false,
+    setDishes:null, swapPrice:"", pkgPrice:"", ff:"", ffHours:0, ffPrice:"", ffExt:"", uff:false, uffPrice:"", uffExt:"", uffGuests:"", uffHours:0, sel:{}, bar:{}, custom:[], discount:0, discUnit:"%", showOld:true, noPrice:false, setsFull:false,
     valid:"", note:"", vat:true, lang:"ru", tl:null, vname:"", vars:[], vi:0,
     prepay:50, prepayDays:3, deposit:0, depFill:true, wishes:"",
     id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no:"", ver:0, verDate:"", sentHash:""};
@@ -1175,7 +1175,7 @@ try { const s = JSON.parse(localStorage.getItem(LS_KEY)); if (s && s.kind) ST = 
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(ST)); } catch(e){} clearTimeout(aT); aT = setTimeout(archPut, 700); };
 
 /* ---------- Варианты: поля, которые у каждого варианта свои ---------- */
-const VKEYS = ["kind","vname","pkg","setId","dishes","setDishes","swapPrice","ff","ffHours","ffPrice","ffExt","uff","uffPrice","uffExt","uffGuests","uffHours","sel","bar","custom","discount","discUnit","tl"];
+const VKEYS = ["kind","vname","pkg","pkgPrice","setId","dishes","setDishes","swapPrice","ff","ffHours","ffPrice","ffExt","uff","uffPrice","uffExt","uffGuests","uffHours","sel","bar","custom","discount","discUnit","tl"];
 const clone = o => JSON.parse(JSON.stringify(o));
 const pickVar = () => clone(Object.fromEntries(VKEYS.map(k => [k, ST[k]])));
 const syncVar = () => { if (ST.vars.length) ST.vars[ST.vi] = pickVar(); };
@@ -1338,7 +1338,9 @@ async function nextNo(){
 const kpLabel = () => ST.no ? X(`КП № ${ST.no}${ST.ver > 1 ? `, версия ${ST.ver}` : ""}`, `Proposal No. ${ST.no}${ST.ver > 1 ? `, version ${ST.ver}` : ""}`, `Proposta n. ${ST.no}${ST.ver > 1 ? `, versione ${ST.ver}` : ""}`) : "";
 
 const allItems = () => [...CAT.buffet.flatMap(g => g.items), ...CAT.soft, ...CAT.services.flatMap(g => g.items)];
-const pkg = () => CAT.pkgs.find(p => p.key === ST.pkg);
+/* Своя цена пакета (ST.pkgPrice) подменяет цену лендинга везде: смета, обложка, PDF, Excel; старая — в price0 */
+const pkg = () => { const p = CAT.pkgs.find(p => p.key === ST.pkg);
+  return p && ST.pkgPrice !== "" && ST.pkgPrice != null && +ST.pkgPrice !== p.price ? {...p, price:+ST.pkgPrice, price0:p.price} : p; };
 const defQty = it => it.per === "guest" ? (+ST.guests || 0) : it.per === "kids" ? (+ST.kids || 0) : it.per === "step" ? Math.ceil(Math.max(0, (+ST.guests || 0) - it.step.over) / it.step.per) : (it.q0 ?? 1);
 /* Сумма строки с учётом минимальной стоимости (игра: 2 200 ₽/гость, минимум 20 000 ₽) */
 const lineSum = (it, pr, q) => Math.max(pr * q, pr && q ? it.minSum || 0 : 0);
@@ -1379,7 +1381,7 @@ function lines(){
   const out = [], p = pkg();
   if (p){
     const q = p.per === "kids" ? +ST.kids : p.per === "guest" ? +ST.guests : 1;
-    out.push({g:"Кулинарная программа", t:esc(tr(p.title)), q, u:p.unit, pr:p.price, x:{k:"pkg", p}});
+    out.push({g:"Кулинарная программа", t:esc(tr(p.title)), q, u:p.unit, pr:p.price, pr0:p.price0 ?? p.price, x:{k:"pkg", p}});
     if (p.extra) out.push({g:"Кулинарная программа", t:`${esc(tr(p.short))}: ${X("каждый участник", "each participant", "ogni partecipante")}`, q:+ST.guests, u:p.extra.unit, pr:p.extra.price, x:{k:"extra"}});
     const sw = swapCount();
     if (sw && swapPrice()) out.push({g:"Кулинарная программа", t:X(`Замена ${sw} ${plural(sw,"блюда","блюд","блюд")} в сете`, `${sw} ${sw === 1 ? "dish" : "dishes"} swapped in the set`, `Sostituzione di ${sw} ${sw === 1 ? "piatto" : "piatti"} del menu`) + ` <small>· ${rub(swapPrice())} ${X("за блюдо", "per dish", "a piatto")}</small>`, q:q, u:p.unit, pr:swapPrice() * sw, x:{k:"swap"}});
@@ -1492,6 +1494,9 @@ function renderForm(){
     pkgHtml += optRow({...x, sub: x.what ? `${x.dishes} блюда: ${x.what}${x.game ? " · игра: " + x.game : ""}` : x.buffet ? `Фуршет ${x.buffet} (${x.bwt}) включён` : x.extra ? `+ ${rub(x.extra.price)} за участника` : ""}, "radio", "pkg", ST.pkg === x.key, false);
   });
   pkgHtml += `<div class="opt${!ST.pkg ? " on" : ""}" data-key=""><input type="radio" name="pkg" id="o-nopkg" ${!ST.pkg ? "checked" : ""}><label for="o-nopkg"><div class="t">Без кулинарной программы</div></label><div></div></div>`;
+  if (p){ const p0 = p.price0 ?? p.price;
+    pkgHtml += `<div class="grid2" style="margin-top:8px"><label class="fld">Цена пакета, ₽ / ${esc(p.unit)} <small>(по лендингу ${rub(p0)})</small><input type="number" id="pkgPrice" min="0" step="100" value="${p.price}"></label>
+      <div class="hint" style="align-self:end">${p.price0 != null ? `Своя цена вместо ${rub(p0)}. Если она ниже, в смете старая будет зачёркнута (галочка в «Условиях»). Очистите поле — вернётся цена лендинга.` : "Впишите свою цену, если договорились о другой."}</div></div>`; }
   let menuHtml = "";
   if (p && p.setIds){
     menuHtml = `<div class="sub">Сет меню</div><div class="fld full"><select id="setId"><option value="">Выбор сета — позже, по согласованию</option>${
@@ -1698,7 +1703,7 @@ F.addEventListener("change", e => {
   const t = e.target, row = t.closest(".opt");
   if (row && (t.type === "checkbox" || t.type === "radio")){
     if (row.dataset.dish != null){ const d = row.dataset.dish; ST.dishes = t.checked ? [...ST.dishes, d] : ST.dishes.filter(x => x !== d); rerender(); return; }
-    if (t.name === "pkg"){ ST.pkg = row.dataset.key; ST.setId = ""; ST.setDishes = null; ST.dishes = []; rerender(); return; }
+    if (t.name === "pkg"){ ST.pkg = row.dataset.key; ST.pkgPrice = ""; ST.setId = ""; ST.setDishes = null; ST.dishes = []; rerender(); return; }
     if (t.name === "ff"){ ST.ff = row.dataset.key; ST.ffHours = 0; ST.ffPrice = ""; ST.ffExt = ""; if (!ST.ff) ST.uff = false; rerender(); return; }
     if (row.dataset.uff){ ST.uff = t.checked; ST.uffHours = 0; rerender(); return; }
     const key = row.dataset.key; ST.sel[key] = {...(ST.sel[key] || selAlt(key) || {}), on:t.checked}; rerender(); return;
@@ -1724,7 +1729,7 @@ F.addEventListener("input", e => {
   if (["guests","kids","discount","ffHours","uffHours","hallHours"].includes(t.id)){ ST[t.id] = t.value === "" ? 0 : +t.value; softUpdate(); return; }
   if (t.id === "uffGuests"){ ST.uffGuests = t.value; softUpdate(); return; }
   if (t.dataset.hext != null){ ST.hallExtP = {...(ST.hallExtP || {}), [t.dataset.hext]: t.value}; softUpdate(); return; }
-  if (["ffPrice","ffExt","uffPrice","uffExt","swapPrice"].includes(t.id)){ ST[t.id] = t.value; softUpdate(); return; }
+  if (["pkgPrice","ffPrice","ffExt","uffPrice","uffExt","swapPrice"].includes(t.id)){ ST[t.id] = t.value; softUpdate(); return; }
   if (t.dataset.sw != null){ const s = curSet(); ST.setDishes = ST.setDishes || s.d.map(() => ""); ST.setDishes[+t.dataset.sw] = t.value === s.d[+t.dataset.sw] ? "" : t.value;
     t.closest(".sw-row").classList.toggle("chg", !!t.value.trim() && t.value.trim() !== s.d[+t.dataset.sw]); softUpdate(); return; }
   if (t.id === "barSearch"){ const q = t.value.toLowerCase().trim(); F.querySelectorAll(".baritem").forEach(r => r.style.display = !q || r.dataset.s.includes(q) ? "" : "none"); return; }
@@ -1781,7 +1786,7 @@ async function switchKind(k){
   const keep = same ? JSON.parse(JSON.stringify({pkg:ST.pkg, setId:ST.setId, sel:ST.sel, ff:ST.ff, ffHours:ST.ffHours, uff:ST.uff, uffHours:ST.uffHours, bar:ST.bar, halls:ST.halls, dishes:ST.dishes})) : null;
   const m = multi(), hallsShared = ST.halls, vn = ST.vname;
   if (!m){ ST.vars = []; ST.vi = 0; ST.vname = ""; }
-  ST.kind = k; ST.pkg = ""; ST.setId = ""; ST.setDishes = null; ST.ffPrice = ""; ST.ffExt = ""; ST.swapPrice = ""; ST.dishes = []; ST.sel = {}; ST.ff = ""; ST.ffHours = 0; ST.uff = false; ST.uffHours = 0; ST.uffPrice = ""; ST.uffExt = ""; ST.uffGuests = ""; ST.bar = {}; ST.tl = null; ST.halls = [];
+  ST.kind = k; ST.pkg = ""; ST.pkgPrice = ""; ST.setId = ""; ST.setDishes = null; ST.ffPrice = ""; ST.ffExt = ""; ST.swapPrice = ""; ST.dishes = []; ST.sel = {}; ST.ff = ""; ST.ffHours = 0; ST.uff = false; ST.uffHours = 0; ST.uffPrice = ""; ST.uffExt = ""; ST.uffGuests = ""; ST.bar = {}; ST.tl = null; ST.halls = [];
   CAT = catFor(k); $("#status").textContent = "Цены: " + KINDS[k].file;
   if (m){ ST.halls = hallsShared; ST.vname = vn; }
   if (keep){
