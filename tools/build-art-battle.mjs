@@ -15,7 +15,8 @@
  * Доп. услуги не трогаем. Залы и вместимость — «Вместимость Новиков РОП (2).xlsx».
  *
  * + коктейльная вечеринка (2026-11-23): NovikovCocktailParty.html, NovikovNewYearCocktailParty.html.
- * + рождественский венок, только НГ (2026-11-23): NovikovNewYearWreath.html.
+ * + рождественский венок, НГ (2026-11-23): NovikovNewYearWreath.html;
+ *   осенний (2026-12-07): NovikovWreath.html — то же наполнение, цены осеннего сезона (= арт).
  *
  * Готовые страницы руками не править:  node tools/build-art-battle.mjs
  */
@@ -243,8 +244,9 @@ const KIND = {
      поэтому цены = НГ-арт Новикова (SEASON.ny). FF как у арта (без изменений).
      Залы — строка «Рожденственские венки» в РОП-таблице (2026-11-23). */
   wreath: {
-    seasons:["ny"],
-    out:{ny:"NovikovNewYearWreath.html"},
+    /* Осенний сезон (2026-12-07, решение пользователя): цены как у осеннего арта, наполнение — как у новогодних венков */
+    seasons:["adult", "ny"],
+    out:{adult:"NovikovWreath.html", ny:"NovikovNewYearWreath.html"},
     ff:0,
     name:{ru:"Рождественский венок", en:"Christmas Wreath"},
     titleTag:{ny:"Novikov School — Рождественский венок · Новый год 2027 / Christmas Wreath Party 2027"},
@@ -267,6 +269,10 @@ const KIND = {
                en:"Choose the level — it defines the chef’s sets, the included buffet and the price per guest."}
   }
 };
+/* Осенние венки: тексты — новогодние (пользователь: «наполнение такое же»), меняется только <title> */
+for (const f of ["h1", "lead", "intro", "game", "tabs", "stats"]) KIND.wreath[f].adult = KIND.wreath[f].ny;
+KIND.wreath.titleTag.adult = "Novikov School — Рождественский венок 2026 / Christmas Wreath Party 2026";
+
 /* Подпись окна коктейлей на странице вечеринки: 3 входят в пакет, дополнительный — по цене доп. услуги. */
 const CK_CSS = `
   /* ---------- Кнопка меню коктейлей в «Программе» (build-art-battle.mjs) ---------- */

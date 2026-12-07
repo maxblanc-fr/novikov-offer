@@ -484,6 +484,8 @@ KINDS.nymeatwine = {grp:"casino", label:"НГ · винно-мясное каз�
 KINDS.nybattle   = {grp:"casino", label:"НГ · коктейльный баттл", files:["newyear-cocktail-battle.html","NovikovNewYearCocktailBattle.html"], kicker:"Новогодний коктейльный баттл", kickerEn:"New Year Cocktail Battle", kickerIt:"Cocktail Battle di Capodanno"};
 KINDS.party      = {grp:"casino", label:"Коктейльная вечеринка", files:["cocktail-party.html","NovikovCocktailParty.html"], kicker:"Коктейльная вечеринка", kickerEn:"Cocktail Party", kickerIt:"Cocktail party"};
 KINDS.nyparty    = {grp:"casino", label:"НГ · коктейльная вечеринка", files:["newyear-cocktail-party.html","NovikovNewYearCocktailParty.html"], kicker:"Новогодняя коктейльная вечеринка", kickerEn:"New Year Cocktail Party", kickerIt:"Cocktail party di Capodanno"};
+/* Венки по осенним ценам (= осенний арт), наполнение новогоднее; лендинг NovikovWreath.html (2026-12-07) */
+KINDS.wreath     = {grp:"casino", label:"Новогодние венки · осенние цены", files:["wreath.html","wreath-draft.html","NovikovWreath.html"], kicker:"Новогодние венки", kickerEn:"Christmas Wreaths", kickerIt:"Ghirlande natalizie"};
 KINDS.nywreath   = {grp:"casino", label:"НГ · новогодние венки", files:["newyear-wreath.html","NovikovNewYearWreath.html"], kicker:"Новогодние венки", kickerEn:"Christmas Wreaths", kickerIt:"Ghirlande natalizie"};
 /* Черновик: форматы плитками + переключатель сезона. fmt — плитка, ny — новогодний вариант */
 const FMTS = [
@@ -495,7 +497,7 @@ const FMTS = [
   {k:"art",      n:"Арт-вечеринка",           au:"art",      ny:"nyart",      img:"images/formats/art/1.jpg", pkg:"Пакет арт-вечеринки"},
   {k:"battle",   n:"Коктейльный баттл",       au:"battle",   ny:"nybattle",   img:"images/formats/battle/1.jpg", pkg:"Пакет баттла"},
   {k:"party",    n:"Коктейльная вечеринка",   au:"party",    ny:"nyparty",    img:"images/formats/party/1.jpg", pkg:"Пакет вечеринки"},
-  {k:"wreath",   n:"Новогодние венки",        au:null,       ny:"nywreath",   img:"images/formats/wreath/1.jpg", pkg:"Пакет мастер-класса"}  /* только НГ */
+  {k:"wreath",   n:"Новогодние венки",        au:"wreath",   ny:"nywreath",   img:"images/formats/wreath/1.jpg", pkg:"Пакет мастер-класса"}  /* осень = цены арта */
 ];
 FMTS.forEach(f => { if (KINDS[f.au]) Object.assign(KINDS[f.au], {fmt:f.k, ny:false}); if (f.ny) Object.assign(KINDS[f.ny], {fmt:f.k, ny:true}); });
 const fmtOf = k => FMTS.find(f => f.k === KINDS[k].fmt);
@@ -505,7 +507,7 @@ const XL_TPL = {adult:"uploads/smeta/adult.xlsx", ny:"uploads/smeta/ny.xlsx", ki
   wine:"uploads/smeta/wine.xlsx", cocktail:"uploads/smeta/cocktail.xlsx", nywine:"uploads/smeta/nywine.xlsx", nycocktail:"uploads/smeta/nycocktail.xlsx",
   art:"uploads/smeta/art.xlsx", nyart:"uploads/smeta/nyart.xlsx", battle:"uploads/smeta/battle.xlsx", nybattle:"uploads/smeta/nybattle.xlsx",
   meatwine:"uploads/smeta/meatwine.xlsx", nymeatwine:"uploads/smeta/nymeatwine.xlsx",
-  party:"uploads/smeta/party.xlsx", nyparty:"uploads/smeta/nyparty.xlsx", nywreath:"uploads/smeta/nywreath.xlsx"};
+  party:"uploads/smeta/party.xlsx", nyparty:"uploads/smeta/nyparty.xlsx", wreath:"uploads/smeta/wreath.xlsx", nywreath:"uploads/smeta/nywreath.xlsx"};
 /* Шаблон тайминга, присланный Максимом 2026-10-07 */
 const TL_TEMPLATE = [
   {m:30,  t:"Welcome-фуршет: закуски{ff}, сбор гостей"},
@@ -517,7 +519,7 @@ const COVER_IMG = {adult:"images/halls/cafe/22.jpg", ny:"images/halls/cafe/23.jp
   wine:"images/halls/cafe/22.jpg", cocktail:"images/halls/cafe/22.jpg", nywine:"images/halls/cafe/23.jpg", nycocktail:"images/halls/cafe/23.jpg",
   art:"images/formats/art/1.jpg", nyart:"images/formats/art-ny/1.jpg", battle:"images/formats/battle/1.jpg", nybattle:"images/formats/battle/2.jpg",
   meatwine:"images/formats/meatwine/hero.jpg", nymeatwine:"images/formats/meatwine/hero.jpg",
-  party:"images/formats/party/1.jpg", nyparty:"images/formats/party/1.jpg", nywreath:"images/formats/wreath/1.jpg"};
+  party:"images/formats/party/1.jpg", nyparty:"images/formats/party/1.jpg", wreath:"images/formats/wreath/1.jpg", nywreath:"images/formats/wreath/1.jpg"};
 const COOK_IMGS = ["images/halls/cafe/21.jpg","images/halls/cafe/24.jpg","images/halls/cafe/6.jpg"];
 const LS_KEY = "novikov-proposal-v1" + MANAGER.ls;
 
