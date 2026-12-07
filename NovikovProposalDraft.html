@@ -82,6 +82,11 @@
   .vars button.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
   .vars .vn{flex:1 1 100%;display:grid;grid-template-columns:1fr auto;gap:6px}
   .vars .vn input{border:1px solid var(--line);padding:6px 8px;background:#fff;font-size:13px}
+  .vars .vown{flex:1 1 100%;display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointer;padding:6px 8px;border:1px dashed var(--line);background:#fff}
+  .vars .vown.on{border-style:solid;border-color:var(--maroon);background:#fbf3f3}
+  .vars .vown small{opacity:.75}
+  .ownnote{grid-column:1/-1;font-size:12px;padding:7px 9px;background:#f6f1ea;border-left:3px solid var(--line)}
+  .ownnote.on{background:#fbf3f3;border-left-color:var(--maroon)}
   .kpno{font-family:var(--head);font-weight:700;font-size:11px;letter-spacing:.06em;color:var(--muted);margin:-4px 0 10px}
   .warn{background:#FFF4F2;border:1px solid var(--red);color:var(--red-deep);padding:6px 9px;font-size:12px;grid-column:1/-1}
   .arch{position:fixed;inset:0;z-index:50;background:rgba(18,18,18,.45);display:flex;align-items:flex-start;justify-content:center;padding:70px 16px 16px}
@@ -104,6 +109,7 @@
   .vban .l{font-family:var(--head);font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
   .vban .n{font-family:var(--display);font-size:26px;text-transform:uppercase;line-height:1.1}
   .vban .v{font-family:var(--display);font-size:24px}
+  .vban .vf{font-family:var(--head);font-weight:600;font-size:12px;margin-top:6px;opacity:.95}
 
   details.box{background:#fff;border:1px solid var(--line);margin-bottom:10px}
   details.box>summary{list-style:none;cursor:pointer;padding:11px 14px;font-family:var(--head);font-weight:700;font-size:13px;
@@ -1161,7 +1167,7 @@ function buildCatalog(kind){
 function blank(){
   return {kind:"adult", client:"", contact:"", occasion:"", date:"", start:"19:00", guests:12, kids:10, halls:[], hallHours:0, pkg:"", setId:"", dishes:[],
     setDishes:null, swapPrice:"", pkgPrice:"", ff:"", ffHours:0, ffPrice:"", ffExt:"", uff:false, uffPrice:"", uffExt:"", uffGuests:"", uffHours:0, sel:{}, bar:{}, custom:[], discount:0, discUnit:"%", showOld:true, noPrice:false, setsFull:false,
-    valid:"", note:"", vat:true, lang:"ru", tl:null, vname:"", vars:[], vi:0,
+    valid:"", note:"", vat:true, lang:"ru", tl:null, vname:"", vars:[], vi:0, own:false, common:null,
     prepay:50, prepayDays:3, deposit:0, depFill:true, wishes:"",
     id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no:"", ver:0, verDate:"", sentHash:""};
 }
@@ -1174,15 +1180,21 @@ const selHalls = () => ST.halls.map(slug => CAT.halls.find(h => h.slug === slug)
 const hallArea = hs => { if (hs.length === 1) return hs[0].area; if (hs.some(h => !h.area)) return ""; return `${hs.reduce((s, h) => s + (parseInt(h.area) || 0), 0)} м²`; };
 const hallNames = hs => hs.map(h => `«${h.title}»`).join(", ");
 try { const s = JSON.parse(localStorage.getItem(LS_KEY)); if (s && s.kind) ST = fixHalls(Object.assign(blank(), s)); } catch(e){}
-const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(ST)); } catch(e){} clearTimeout(aT); aT = setTimeout(archPut, 700); };
+const save = () => { syncCommon(); try { localStorage.setItem(LS_KEY, JSON.stringify(ST)); } catch(e){} clearTimeout(aT); aT = setTimeout(archPut, 700); };
 
 /* ---------- Варианты: поля, которые у каждого варианта свои ---------- */
-const VKEYS = ["kind","vname","pkg","pkgPrice","setId","dishes","setDishes","swapPrice","ff","ffHours","ffPrice","ffExt","uff","uffPrice","uffExt","uffGuests","uffHours","sel","bar","custom","discount","discUnit","tl"];
+const VKEYS = ["kind","vname","pkg","pkgPrice","setId","dishes","setDishes","swapPrice","ff","ffHours","ffPrice","ffExt","uff","uffPrice","uffExt","uffGuests","uffHours","sel","bar","custom","discount","discUnit","tl","own"];
+/* Дата, время, гости и залы — общие для КП; вариант с галочкой «own» хранит свои.
+   В ST всегда значения открытого варианта, общие — в ST.common (их и берут варианты без своих) */
+const FKEYS = ["date","start","guests","kids","halls","hallHours","hallExtP"];
 const clone = o => JSON.parse(JSON.stringify(o));
-const pickVar = () => clone(Object.fromEntries(VKEYS.map(k => [k, ST[k]])));
-const syncVar = () => { if (ST.vars.length) ST.vars[ST.vi] = pickVar(); };
+const pickF = () => clone(Object.fromEntries(FKEYS.map(k => [k, ST[k]])));
+const syncCommon = () => { if (!ST.own) ST.common = pickF(); };
+const pickVar = () => clone({...Object.fromEntries(VKEYS.map(k => [k, ST[k]])), ...(ST.own ? pickF() : {})});
+const syncVar = () => { syncCommon(); if (ST.vars.length) ST.vars[ST.vi] = pickVar(); };
 const loadVar = i => { const b = blank(), k0 = ST.kind; Object.assign(ST, Object.fromEntries(VKEYS.map(k => [k, b[k]])), clone(ST.vars[i])); ST.vi = i;
   if (!ST.vars[i].kind) ST.kind = k0;
+  if (!ST.own && ST.common) Object.assign(ST, clone(ST.common));
   if (SRC[ST.kind] && (!CAT || CAT.kind !== ST.kind)) CAT = catFor(ST.kind); };
 /* Каталог по формату — у вариантов могут быть разные форматы */
 const CATS = {};
@@ -1196,6 +1208,12 @@ const kindFile = k => fmtOf(k).n + (KINDS[k].ny ? " НГ" : "");
 async function loadKinds(s){ for (const k of new Set([s.kind, ...(s.vars || []).map(v => v.kind).filter(Boolean)])) await load(k); }
 const multi = () => ST.vars.length > 1;
 const vName = i => (multi() ? (ST.vars[i] || {}).vname : ST.vname) || X(`Вариант ${i + 1}`, `Option ${i + 1}`, `Opzione ${i + 1}`);
+const comDate = () => ST.own && ST.common ? ST.common.date : ST.date;
+const anyOwn = () => multi() && (ST.own || ST.vars.some((v, i) => i !== ST.vi && v && v.own));
+/* Дата, время, залы и гости варианта — одной строкой (для PDF) */
+const dShort = d => d ? new Date(d + "T12:00:00").toLocaleDateString(LOC(), {day:"numeric", month:"long"}) : X("дата по согласованию", "date to be agreed", "data da concordare");
+const hallsLine = () => selHalls().map(h => tr(h.title)).join(" + ");
+const factLine = () => [dShort(ST.date), `${ST.start} — ${endTime()}`, hallsLine(), guestsLabel()].filter(Boolean).join(" · ");
 function withVar(i, fn){
   if (!ST.vars.length) return fn();
   syncVar(); const cur = ST.vi; loadVar(i);
@@ -1245,7 +1263,7 @@ function archPut(){
   const srv = SRV[ST.id];
   if (srv && contentOf(srv.state) === contentOf(ST)) return;        /* на сервере уже ровно это */
   const tots = (ST.vars.length ? ST.vars.map((_, i) => i) : [0]).map(i => withVar(i, () => totals().tot));
-  const rec = {id:ST.id, no:ST.no, ver:ST.ver, client:ST.client, date:ST.date, kind:ST.kind, tots, updated:new Date().toISOString(), state:clone(ST)};
+  const rec = {id:ST.id, no:ST.no, ver:ST.ver, client:ST.client, date:comDate(), kind:ST.kind, tots, updated:new Date().toISOString(), state:clone(ST)};
   archSet([rec, ...ARCH.filter(x => x.id !== ST.id)]);
   push(rec);
 }
@@ -1466,7 +1484,7 @@ const coverKicker = () => { const ks = varKinds(); if (ks.length === 1) return X
 function pdfName(){
   const ppl = ST.kind === "kids" ? (+ST.kids || 0) + (+ST.guests || 0) : +ST.guests || 0;
   const fm = varKinds().map(kindFile).join(" + ");
-  return [ST.date, ST.client || "Без названия", ppl ? `${ppl} чел` : "", fm].filter(Boolean).join(" ")
+  return [anyOwn() ? coverFacts().date : ST.date, ST.client || "Без названия", ppl ? `${ppl} чел` : "", fm].filter(Boolean).join(" ")
     .replace(/[\\/:*?"<>|«»]+/g, "").replace(/\s+/g, " ").trim();
 }
 function fmtHtml(){
@@ -1569,6 +1587,7 @@ function renderForm(){
     <label class="fld full">Клиент / компания<input id="client" value="${esc(ST.client)}" placeholder="ООО «Ромашка» или Анна Петрова"></label>
     <label class="fld">Контактное лицо<input id="contact" value="${esc(ST.contact)}"></label>
     <label class="fld">Повод (необязательно)<input id="occasion" value="${esc(ST.occasion)}" placeholder="Корпоратив"></label>
+    ${multi() ? `<div class="ownnote${ST.own ? " on" : ""}">${ST.own ? `Дата, время, гости и залы ниже — <b>только для варианта «${esc(vName(ST.vi))}»</b>. Снять галочку можно под вкладками вариантов.` : anyOwn() ? `Дата, время, гости и залы ниже — общие для вариантов без своей даты. Варианты со своей датой и залом отмечены на вкладках.` : `Дата, время, гости и залы — общие для всех вариантов. Чтобы у варианта были свои, отметьте «Своя дата, время, гости и залы» под вкладками.`}</div>` : ""}
     <label class="fld">Дата<input type="date" id="date" value="${esc(ST.date)}"></label>
     <label class="fld">Начало<input type="time" id="start" value="${esc(ST.start)}" step="900"></label>
     ${ST.kind === "kids" ? `<label class="fld">Детей<input type="number" id="kids" min="0" value="${ST.kids}"></label>
@@ -1580,9 +1599,10 @@ function renderForm(){
     <div class="hint full" style="grid-column:1/-1">Окончание: <b>${endTime()}</b> — считается по таймингу</div>
     <label class="fld full">Пожелания по меню и аллергии<textarea id="wishes" placeholder="Например: 2 вегетарианца, у одного гостя аллергия на орехи">${esc(ST.wishes)}</textarea></label>
   </div></details>
-  <div class="vars">${(multi() ? ST.vars : [0]).map((_, i) => `<button type="button" data-vsel="${i}" class="${i === ST.vi ? "on" : ""}">${esc(vName(i))}${mixedKinds() ? `<small>${esc(KINDS[(ST.vars[i] || {}).kind || ST.kind].label)}</small>` : ""}</button>`).join("")}
+  <div class="vars">${(multi() ? ST.vars : [0]).map((_, i) => `<button type="button" data-vsel="${i}" class="${i === ST.vi ? "on" : ""}">${esc(vName(i))}${mixedKinds() ? `<small>${esc(KINDS[(ST.vars[i] || {}).kind || ST.kind].label)}</small>` : ""}${multi() && (i === ST.vi ? ST.own : (ST.vars[i] || {}).own) ? `<small>своя дата${(d => d ? " " + new Date(d + "T12:00:00").toLocaleDateString("ru-RU", {day:"numeric", month:"short"}) : "")(i === ST.vi ? ST.date : ST.vars[i].date)}</small>` : ""}</button>`).join("")}
     <button type="button" data-vadd="1" title="Копия текущего варианта — поменяйте пакет, бар и т.д.">+ вариант</button>
     ${multi() ? `<div class="vn"><input id="vname" value="${esc(ST.vname)}" placeholder="${esc(vName(ST.vi))} — название, например «Премиум»"><button type="button" class="btn sm" data-vdel="1">Удалить вариант</button></div>
+    <label class="vown${ST.own ? " on" : ""}"><input type="checkbox" id="vown" ${ST.own ? "checked" : ""}> Своя дата, время, гости и залы у варианта «${esc(vName(ST.vi))}» <small>— правятся в блоке «Клиент и дата»</small></label>
     <div class="hint" style="margin:0">Пакет, фуршет, напитки, услуги, тайминг и скидка — свои у каждого варианта. Клиент, дата, гости и зал — общие.</div>` : ""}</div>
   <details class="box" data-id="pkg" ${op("pkg", true)}><summary>${fmtOf(ST.kind).pkg} ${cnt([ST.pkg])}</summary><div class="bx">${pkgHtml}${menuHtml}</div></details>
   <details class="box" data-id="buffet" ${op("buffet", false)}><summary>Фуршет ${cnt(C.buffet.flatMap(g => g.items).map(isOn))}</summary><div class="bx">${buffetHtml}</div></details>
@@ -1690,7 +1710,7 @@ F.addEventListener("click", async e => {
     if (vb.dataset.vsel != null) loadVar(+vb.dataset.vsel);
     else if (vb.dataset.vadd){ const n = clone(ST.vars[ST.vi]); n.vname = ""; ST.vars.push(n); loadVar(ST.vars.length - 1); }
     else if (vb.dataset.vdel && confirm(`Удалить «${vName(ST.vi)}»?`)){ ST.vars.splice(ST.vi, 1); loadVar(Math.max(0, ST.vi - 1)); }
-    if (ST.vars.length === 1){ loadVar(0); ST.vars = []; ST.vi = 0; }
+    if (ST.vars.length === 1){ loadVar(0); ST.vars = []; ST.vi = 0; ST.own = false; syncCommon(); }
     rerender(); return;
   }
   if (e.target.dataset.cdel != null){ ST.custom.splice(+e.target.dataset.cdel, 1); rerender(); return; }
@@ -1718,6 +1738,7 @@ F.addEventListener("change", e => {
   if (t.id === "noPrice"){ ST.noPrice = t.checked; rerender(false); return; }
   if (t.id === "setsFull"){ ST.setsFull = t.checked; rerender(false); return; }
   if (t.dataset.sw != null){ rerender(); return; }
+  if (t.id === "vown"){ if (t.checked){ syncCommon(); ST.own = true; } else { ST.own = false; if (ST.common) Object.assign(ST, clone(ST.common)); } syncVar(); rerender(); return; }
   if (t.dataset.hall != null){ ST.halls = t.checked ? [...ST.halls, t.dataset.hall] : ST.halls.filter(s => s !== t.dataset.hall); rerender(); return; }
   if (t.id === "vat"){ ST.vat = t.checked; rerender(false); return; }
   if (t.id === "depFill"){ ST.depFill = t.checked; softUpdate(); return; }
@@ -1939,14 +1960,18 @@ function buildBlocks(){
   const B = (html, split) => blocks.push({html:`<div class="blk">${html}</div>`, split});
   const idx = multi() ? ST.vars.map((_, i) => i) : [ST.vi];
   const Ts = idx.map(i => withVar(i, () => {
-    if (multi()){ const t = totals(); blocks.push({kwn:true, html:`<div class="blk"><div class="vban"><div><div class="l">${X(`Вариант ${i + 1} из ${idx.length}`, `Option ${i + 1} of ${idx.length}`, `Opzione ${i + 1} di ${idx.length}`)}</div><div class="n">${esc(vName(i))}</div>${mixedKinds() ? `<div class="l" style="margin-top:4px">${esc(kindLabel(ST.kind))}</div>` : ""}</div>${ST.noPrice ? "" : `<div class="v">${rub(t.tot)}</div>`}</div></div>`}); }
+    if (multi()){ const t = totals(); blocks.push({kwn:true, html:`<div class="blk"><div class="vban"><div><div class="l">${X(`Вариант ${i + 1} из ${idx.length}`, `Option ${i + 1} of ${idx.length}`, `Opzione ${i + 1} di ${idx.length}`)}</div><div class="n">${esc(vName(i))}</div>${mixedKinds() ? `<div class="l" style="margin-top:4px">${esc(kindLabel(ST.kind))}</div>` : ""}${anyOwn() ? `<div class="vf">${esc(factLine())}</div>` : ""}</div>${ST.noPrice ? "" : `<div class="v">${rub(t.tot)}</div>`}</div></div>`}); }
     return variantBody(H, B, blocks);
   }));
 
-  /* Залы — общие для всех вариантов */
-  if (hs.length) H(hs.length > 1 ? X("Залы", "Halls", "Sale") : X("Зал", "Hall", "Sala"), tr(hallArea(hs)));
-  hs.forEach(hall => {
-    const inclTxt = tr(hall.biz ? L(C.hallIncl.business) : L(C.hallIncl.culinary));
+  /* Залы — все залы всех вариантов, каждый один раз */
+  const hx = [], seen = new Set();
+  (anyOwn() ? idx : [ST.vi]).forEach(i => (anyOwn() ? withVar(i, () => selHalls().map(h => [h, CAT.hallIncl])) : hs.map(h => [h, C.hallIncl]))
+    .forEach(([h, inc]) => { if (!seen.has(h.slug)){ seen.add(h.slug); hx.push([h, inc]); } }));
+  const hsAll = hx.map(([h]) => h);
+  if (hsAll.length) H(hsAll.length > 1 ? X("Залы", "Halls", "Sale") : X("Зал", "Hall", "Sala"), anyOwn() ? "" : tr(hallArea(hsAll)));
+  hx.forEach(([hall, inc]) => {
+    const inclTxt = tr(hall.biz ? L(inc.business) : L(inc.culinary));
     const ph = hallPhotos(hall, 3);
     B(`<div class="card"><h3>${esc(tr(hall.title))}</h3><div class="meta">${esc([hall.area, hall.cap].filter(Boolean).map(tr).join(" · "))}</div>
       ${ph.length ? `<div class="strip c3">${ph.map(u => `<div class="ph" ${bg(u)} style="height:200px"></div>`).join("")}</div>` : ""}
@@ -1956,8 +1981,8 @@ function buildBlocks(){
   /* Сравнение вариантов, условия, менеджер */
   if (multi() && !ST.noPrice){
     H(X("Сравнение вариантов", "Options compared", "Confronto delle opzioni"));
-    B(`<table class="est"><thead><tr><th>${X("Вариант", "Option", "Opzione")}</th><th>${X("Программа", "Programme", "Programma")}</th><th class="n">${X("На гостя", "Per guest", "A persona")}</th><th class="n">${X("Итого", "Total", "Totale")}</th></tr></thead><tbody>${idx.map(i => withVar(i, () => { const t = Ts[i], p = pkg(), ff = C.ff.find(f => f.key === ST.ff);
-      return `<tr><td><b>${esc(vName(i))}</b></td><td>${esc([p ? tr(p.title) : "", ff ? tr(ff.title) : "", uffOn() ? CAT.uff.title : ""].filter(Boolean).join(" · ") || X("Индивидуальная программа", "Custom programme", "Programma su misura"))}</td><td class="n">${t.heads ? rub(t.per) : ""}</td><td class="n"><b>${rub(t.tot)}</b></td></tr>`; })).join("")}</tbody></table>`);
+    B(`<table class="est"><thead><tr><th>${X("Вариант", "Option", "Opzione")}</th>${anyOwn() ? `<th>${X("Дата и зал", "Date and hall", "Data e sala")}</th>` : ""}<th>${X("Программа", "Programme", "Programma")}</th><th class="n">${X("На гостя", "Per guest", "A persona")}</th><th class="n">${X("Итого", "Total", "Totale")}</th></tr></thead><tbody>${idx.map(i => withVar(i, () => { const t = Ts[i], p = pkg(), ff = C.ff.find(f => f.key === ST.ff);
+      return `<tr><td><b>${esc(vName(i))}</b></td>${anyOwn() ? `<td>${esc(dShort(ST.date))}, ${esc(ST.start)}<br><small>${esc([hallsLine(), guestsLabel()].filter(Boolean).join(" · "))}</small></td>` : ""}<td>${esc([p ? tr(p.title) : "", ff ? tr(ff.title) : "", uffOn() ? CAT.uff.title : ""].filter(Boolean).join(" · ") || X("Индивидуальная программа", "Custom programme", "Programma su misura"))}</td><td class="n">${t.heads ? rub(t.per) : ""}</td><td class="n"><b>${rub(t.tot)}</b></td></tr>`; })).join("")}</tbody></table>`);
   }
   const T1 = multi() ? null : Ts[0], dep = Math.max(0, +ST.deposit || 0);
   const terms = ST.noPrice ? [] : [dep ? X(`Депозит — ${rub(dep)}: минимальная сумма заказа на мероприятие.`, `Deposit — ${rub(dep)}: the minimum order amount for the event.`, `Minimo di spesa per l'evento: ${rub(dep)}.`) : "", payText(T1)].filter(Boolean);
@@ -1974,7 +1999,7 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABXgAAAB6CAYAAAAF+zub
 
 function pageShell(i){
   const d = document.createElement("div"); d.className = "page";
-  d.innerHTML = `<div class="pg-head"><img class="logo" src="${LOGO}" alt="Novikov School"><div class="who">${kpLabel() ? esc(kpLabel()) + " · " : ""}${esc(ST.client || X("Предложение", "Proposal", "Proposta"))}${ST.date ? " · " + esc(new Date(ST.date + "T12:00:00").toLocaleDateString(LOC())) : ""}</div></div>
+  d.innerHTML = `<div class="pg-head"><img class="logo" src="${LOGO}" alt="Novikov School"><div class="who">${kpLabel() ? esc(kpLabel()) + " · " : ""}${esc(ST.client || X("Предложение", "Proposal", "Proposta"))}${(d => d ? " · " + esc(new Date(d + "T12:00:00").toLocaleDateString(LOC())) : "")(coverFacts().date)}</div></div>
     <div class="pc"></div><div class="pg-foot"><span>${X("Ваш менеджер", "Your manager", "Il vostro referente")} <b>${mgrName()}</b> · ${MANAGER.phone} · ${addr()}</span><span class="pn"></span></div>`;
   return d;
 }
@@ -1982,7 +2007,16 @@ function pageShell(i){
 /* Дата крупно (13 ноября / 13 November) и день недели с годом под ней */
 const dateBig = dt => esc(dt.toLocaleDateString(LOC(), {day:"numeric", month:"long"})) + `<small>${esc((w => RU() ? w : w[0].toUpperCase() + w.slice(1))(dt.toLocaleDateString(LOC(), {weekday:"long"})))}, ${dt.getFullYear()}</small>`;
 
+/* Факты обложки: если у вариантов разные даты/залы — «по вариантам» и перечень */
+function coverFacts(){
+  if (!anyOwn()) return {date:ST.date, same:{date:1, time:1, guests:1, halls:1}};
+  const fs = ST.vars.map((_, i) => withVar(i, () => ({date:ST.date, ds:dShort(ST.date), time:`${ST.start} — ${endTime()}`, start:ST.start, guests:guestsLabel(), halls:hallsLine()})));
+  const u = k => [...new Set(fs.map(f => f[k]))];
+  return {fs, u, date:u("date").length === 1 ? fs[0].date : "", same:{date:u("date").length === 1, time:u("time").length === 1, guests:u("guests").length === 1, halls:u("halls").length === 1}};
+}
+const byOpt = list => `${X("По вариантам", "By option", "Per opzione")}<small>${esc(list.filter(Boolean).join(" / ") || "—")}</small>`;
 function coverPage(Ts, hs){
+  const CF = coverFacts();
   const T = Ts[0], p = pkg(), ff = CAT.ff.find(f => f.key === ST.ff);
   const d = document.createElement("div"); d.className = "page cover";
   const title = ST.client || X("Ваше мероприятие", "Your event", "Il vostro evento");
@@ -1991,10 +2025,10 @@ function coverPage(Ts, hs){
       <div class="plate"><img class="logo" src="${LOGO}" alt="Novikov School"></div>
       <div class="kick">${esc(coverKicker())}</div><h1>${esc(title)}</h1>${ST.occasion ? `<div class="occ">${esc(ST.occasion)}</div>` : ""}</div></div>
     <div class="facts">
-      <div><div class="l">${X("Дата", "Date", "Data")}</div><div class="v">${ST.date ? dateBig(new Date(ST.date + "T12:00:00")) : X("по согласованию", "to be agreed", "da concordare")}</div></div>
-      <div><div class="l">${X("Время", "Time", "Orario")}</div><div class="v">${ST.start} — ${endTime()}<small>${Math.round(timeline().reduce((s, r) => s + (+r.m||0), 0) / 6) / 10} ${X("ч", "h", "h")}</small></div></div>
-      <div><div class="l">${X("Гости", "Guests", "Ospiti")}</div><div class="v">${ST.kind === "kids" ? `${+ST.kids||0} ${plx(+ST.kids,"ребёнок","ребёнка","детей","child","children","bambino","bambini")}${+ST.guests ? `<small>+ ${ST.guests} ${plx(+ST.guests,"взрослый","взрослых","взрослых","adult","adults","adulto","adulti")}</small>` : ""}` : `${+ST.guests||0}<small>${plx(+ST.guests,"гость","гостя","гостей","guest","guests","ospite","ospiti")}</small>`}</div></div>
-      <div><div class="l">${hs.length > 1 ? X("Залы", "Halls", "Sale") : hs.length ? X("Зал", "Hall", "Sala") : X("Площадка", "Venue", "Location")}</div><div class="v">${hs.length ? esc(hs.map(h => tr(h.title)).join(" + ")) + `<small>${esc(tr(hallArea(hs)))}</small>` : `Novikov School<small>${X("Б. Якиманка, 22", "Bolshaya Yakimanka 22", "Bolshaya Yakimanka 22")}</small>`}</div></div>
+      <div><div class="l">${X("Дата", "Date", "Data")}</div><div class="v">${!CF.same.date ? byOpt(CF.u("ds")) : ST.date ? dateBig(new Date(ST.date + "T12:00:00")) : X("по согласованию", "to be agreed", "da concordare")}</div></div>
+      <div><div class="l">${X("Время", "Time", "Orario")}</div><div class="v">${!CF.same.time ? byOpt(CF.u("start")) : `${ST.start} — ${endTime()}<small>${Math.round(timeline().reduce((s, r) => s + (+r.m||0), 0) / 6) / 10} ${X("ч", "h", "h")}</small>`}</div></div>
+      <div><div class="l">${X("Гости", "Guests", "Ospiti")}</div><div class="v">${!CF.same.guests ? byOpt(CF.u("guests")) : ST.kind === "kids" ? `${+ST.kids||0} ${plx(+ST.kids,"ребёнок","ребёнка","детей","child","children","bambino","bambini")}${+ST.guests ? `<small>+ ${ST.guests} ${plx(+ST.guests,"взрослый","взрослых","взрослых","adult","adults","adulto","adulti")}</small>` : ""}` : `${+ST.guests||0}<small>${plx(+ST.guests,"гость","гостя","гостей","guest","guests","ospite","ospiti")}</small>`}</div></div>
+      <div><div class="l">${hs.length > 1 ? X("Залы", "Halls", "Sale") : hs.length ? X("Зал", "Hall", "Sala") : X("Площадка", "Venue", "Location")}</div><div class="v">${!CF.same.halls ? byOpt(CF.u("halls")) : hs.length ? esc(hs.map(h => tr(h.title)).join(" + ")) + `<small>${esc(tr(hallArea(hs)))}</small>` : `Novikov School<small>${X("Б. Якиманка, 22", "Bolshaya Yakimanka 22", "Bolshaya Yakimanka 22")}</small>`}</div></div>
     </div>
     ${multi() ? `<div class="vtots">${Ts.map((t, i) => withVar(i, () => { const q = pkg(), qf = CAT.ff.find(f => f.key === ST.ff); return `<div class="tot"><div class="l">${esc(vName(i))}</div>${ST.noPrice ? "" : `<div class="v">${rub(t.tot)}</div>${t.heads ? `<small>≈ ${rub(t.per)} ${perW}</small>` : ""}`}<b>${esc([q ? tr(q.title) : X("Индивидуальная программа", "Custom programme", "Programma su misura"), qf ? tr(qf.title) : ""].filter(Boolean).join(" · "))}</b></div>`; })).join("")}</div>` : `
     <div class="pkgline"><div class="card"><div class="meta">${X("Ваш формат", "Your format", "Il vostro format")}</div><h3>${p ? esc(tr(p.title)) : X("Индивидуальная программа", "Custom programme", "Programma su misura")}</h3>
