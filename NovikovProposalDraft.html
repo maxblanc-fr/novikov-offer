@@ -1432,17 +1432,25 @@ function lines(){
   out.forEach(l => { if (!l.incl) l.sum = Math.max((l.pr || 0) * (l.q || 0), l.q && l.pr ? l.min || 0 : 0); });
   return out;
 }
+const depMsg = T => !T.short ? "" : T.need !== T.short
+  ? `После скидки ${T.dl} до депозита не хватает ${rub(T.short)} — добавить нужно ${rub(T.need)} до скидки (со скидкой выйдет ровно ${rub(T.dep)})${ST.depFill ? ". Доплата добавлена в итог" : ""}`
+  : `До депозита не хватает ${rub(T.short)}${ST.depFill ? " — в итог добавлена доплата" : ""}`;
 function totals(){
   const ls = lines(), sub = ls.reduce((s, l) => s + (l.sum || 0), 0), pct = ST.discUnit !== "₽";
   const d = pct ? Math.min(100, Math.max(0, +ST.discount || 0)) : 0;
-  const disc = pct ? Math.round(sub * d / 100) : Math.min(sub, Math.max(0, +ST.discount || 0));
+  let disc = pct ? Math.round(sub * d / 100) : Math.min(sub, Math.max(0, +ST.discount || 0));
   const heads = (ST.kind === "kids" ? +ST.kids + +ST.guests : +ST.guests) || 0;
-  /* Депозит зала — минимальная сумма заказа; при нехватке добавляем доплату */
+  /* Депозит зала — минимальная сумма заказа; при нехватке добавляем доплату.
+     short — сколько не хватает после скидки; need — сколько добавить до скидки, чтобы со скидкой %
+     вышло ровно в депозит (15 000 при −10% → 16 667). Доплата идёт до скидки, итог = депозит */
   const dep = Math.max(0, +ST.deposit || 0), short = dep && sub - disc < dep ? dep - (sub - disc) : 0;
-  const top = ST.depFill ? short : 0, tot = sub - disc + top;
+  const need = short && pct && d > 0 && d < 100 ? Math.ceil(short / (1 - d / 100)) : short;
+  const top = ST.depFill ? need : 0;
+  if (top && pct && d > 0 && d < 100) disc = sub + top - dep;
+  const tot = sub + top - disc;
   /* Подпись скидки: «−10%» или «−15 000 ₽» */
   const dl = !disc ? "" : pct ? `${d}%` : rub(disc);
-  return {ls, sub, d, disc, dl, dep, short, top, tot, per: heads ? tot / heads : 0, heads};
+  return {ls, sub, d, disc, dl, dep, short, need, top, tot, per: heads ? tot / heads : 0, heads};
 }
 
 /* Тайминг: авто по шаблону, пока его не правили руками */
@@ -1626,7 +1634,7 @@ function renderForm(){
     <label class="fld">Остаток — за сколько дней до<input type="number" id="prepayDays" min="0" value="${ST.prepayDays}"></label>
     <label class="fld">Депозит (мин. сумма заказа), ₽<input type="number" id="deposit" min="0" step="10000" value="${ST.deposit || ""}" placeholder="нет"></label>
     <label class="fld" style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="depFill" ${ST.depFill ? "checked" : ""} style="width:auto;accent-color:var(--red)"> Не хватает до депозита — добавить доплату в итог</label>
-    <div class="warn" id="depWarn" ${T.short ? "" : "hidden"}>${T.short ? `До депозита не хватает ${rub(T.short)}${ST.depFill ? " — в итог добавлена доплата" : ""}` : ""}</div>
+    <div class="warn" id="depWarn" ${T.short ? "" : "hidden"}>${depMsg(T)}</div>
     <label class="fld full">Комментарий для клиента<textarea id="note" placeholder="Например: меню согласовываем за 7 дней до мероприятия">${esc(ST.note)}</textarea></label>
     <label class="fld full" style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="vat" ${ST.vat ? "checked" : ""} style="width:auto;accent-color:var(--red)"> Пометка «В стоимость не включён НДС 22%»</label>
     <label class="fld full" style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="showOld" ${ST.showOld ? "checked" : ""} style="width:auto;accent-color:var(--red)"> Если цена снижена вручную — показывать в смете старую цену зачёркнутой</label>
@@ -1796,7 +1804,7 @@ let fT = 0;
 function softUpdate(tl){
   save();
   const T = totals(); const tb = F.querySelector(".totalbar"); if (tb) tb.innerHTML = totalbarHtml(T);
-  const dw = F.querySelector("#depWarn"); if (dw){ dw.hidden = !T.short; dw.textContent = T.short ? `До депозита не хватает ${rub(T.short)}${ST.depFill ? " — в итог добавлена доплата" : ""}` : ""; }
+  const dw = F.querySelector("#depWarn"); if (dw){ dw.hidden = !T.short; dw.textContent = depMsg(T); }
   if (tl){ let t0 = ST.start; F.querySelectorAll(".tl-row").forEach((r, i) => { r.querySelector(".tm").textContent = t0; t0 = addMin(t0, +(ST.tl[i] || {}).m || 0); }); }
   clearTimeout(rT); rT = setTimeout(renderPages, 400);
   clearTimeout(fT); fT = setTimeout(() => { const a = document.activeElement; if (!F.contains(a)) renderForm(); }, 1500);
@@ -1938,7 +1946,7 @@ function variantBody(H, B, blocks){
   const rows = T.ls.map(l => { let s = ""; if (l.g !== g0){ g0 = l.g; s += `<tr class="grp"><td colspan="4">${esc(tr(l.g))}</td></tr>`; }
     return s + `<tr><td>${l.t}</td><td class="n">${l.incl ? "" : esc(qu(l.q, l.u))}</td><td class="n">${l.incl || l.req ? "" : (ST.showOld && l.pr0 > l.pr ? `<s>${rub(l.pr0)}</s>` : "") + rub(l.pr)}</td><td class="n">${l.incl ? X("включено", "included", "incluso") : l.req ? X("по запросу", "on request", "su richiesta") : rub(l.sum)}</td></tr>`; }).join("");
   blocks.push({split:true, html:`<div class="blk"><table class="est"><thead><tr><th>${X("Позиция", "Item", "Voce")}</th><th class="n">${X("Кол-во", "Qty", "Q.tà")}</th><th class="n">${X("Цена", "Price", "Prezzo")}</th><th class="n">${X("Сумма", "Amount", "Importo")}</th></tr></thead><tbody class="rows">${rows}</tbody></table></div>`});
-  B(`<div class="totals">${T.disc || T.top ? `<div><span>${X("Сумма", "Subtotal", "Subtotale")}</span><b>${rub(T.sub)}</b></div>` : ""}${T.disc ? `<div><span>${X("Скидка", "Discount", "Sconto")}${T.d ? ` ${T.d}%` : ""}</span><b>−${rub(T.disc)}</b></div>` : ""}${T.top ? `<div><span>${X("Доплата до депозита", "Top-up to the deposit of", "Integrazione al minimo di spesa di")} ${rub(T.dep)}</span><b>+${rub(T.top)}</b></div>` : ""}
+  B(`<div class="totals">${T.disc || T.top ? `<div><span>${X("Сумма", "Subtotal", "Subtotale")}</span><b>${rub(T.sub)}</b></div>` : ""}${T.top ? `<div><span>${X("Доплата до депозита", "Top-up to the deposit of", "Integrazione al minimo di spesa di")} ${rub(T.dep)}</span><b>+${rub(T.top)}</b></div>` : ""}${T.disc ? `<div><span>${X("Скидка", "Discount", "Sconto")}${T.d ? ` ${T.d}%` : ""}</span><b>−${rub(T.disc)}</b></div>` : ""}
     <div class="big"><span>${X("Итого", "Total", "Totale")}${multi() ? ` · ${esc(vName(ST.vi))}` : ""}</span><span>${rub(T.tot)}</span></div>${T.heads ? `<div class="pg">≈ ${rub(T.per)} ${perW}</div>` : ""}</div>`);
   return T;
 }
