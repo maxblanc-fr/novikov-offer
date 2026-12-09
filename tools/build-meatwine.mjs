@@ -10,7 +10,7 @@
  *   - «Форматы и цены» — 3 уровня по пакетам EventyOn (business.eventyon.ru/meatwine-casino
  *     и /meatwine-casino-newyear), без официанта (у Новикова он и так входит),
  *   - «Программа» — что входит в каждый уровень и свой тайминг у уровня
- *     (Стандартный и Авторский — 4 часа, Эксклюзивный — 5 часов, решение пользователя 2026-11-12),
+ *     (Стандартный и Авторский — 4 часа, Эксклюзивный — 4,5 часа, решение пользователя 2026-12-09),
  *   - «Залы» — все, кроме ART; вместимость не пишем (DATA.hideCap); Апельсиновый
  *     выделен: игра проходит только в нём,
  *   - из доп. услуг убраны казино, Free-Flow FF1–FF3 на 1 000 ₽ дешевле — как у казино.
@@ -51,8 +51,8 @@ const INTRO_T = {
   h:{ru:"Вино и мясо вслепую.<em>Ставки — фишками.</em>", en:"Wine and meat, tasted blind.<em>Bets in chips.</em>"},
   p1:{ru:"Гастрономическая игра для тех, кто ценит хорошее мясо и вино. Гости вслепую дегустируют вино и мясные деликатесы, угадывают и делают ставки фишками.",
       en:"A gastronomic game for those who love good meat and wine. Guests taste wine and meat delicacies blind, guess and place chip bets."},
-  p2:{ru:"Весь вечер рядом шеф и сомелье: расскажут, какое мясо прощает ошибки, какие маринады уместны к тому или иному блюду и какое вино станет лучшей парой. Стандартный и Авторский уровни — 4 часа, Эксклюзивный — 5 часов, с приветствием гостей и фуршетом.",
-      en:"The chef and the sommelier stay with you all evening: they explain which meat forgives mistakes, which marinades suit which dish and which wine makes the perfect pairing. The Standard and Author’s levels run 4 hours, the Exclusive level 5 hours, including the guest welcome and the buffet."},
+  p2:{ru:"Весь вечер рядом шеф и сомелье: расскажут, какое мясо прощает ошибки, какие маринады уместны к тому или иному блюду и какое вино станет лучшей парой. Стандартный и Авторский уровни — 4 часа, Эксклюзивный — 4,5 часа, с приветствием гостей и фуршетом.",
+      en:"The chef and the sommelier stay with you all evening: they explain which meat forgives mistakes, which marinades suit which dish and which wine makes the perfect pairing. The Standard and Author’s levels run 4 hours, the Exclusive level 4.5 hours, including the guest welcome and the buffet."},
   facts:[
     {ic:"glass", b:{ru:"До 5 вин", en:"Up to 5 wines"}, s:{ru:"вслепую, от сомелье", en:"blind, poured by the sommelier"}},
     {ic:"meat",  b:{ru:"До 4 отрубов", en:"Up to 4 cuts"}, s:{ru:"готовит и подаёт шеф", en:"cooked and served by the chef"}},
@@ -99,7 +99,7 @@ const LEVELS_T = [
        [70,"Продолжаем: ещё 2 раунда вина и 2 раунда мяса","The game continues: 2 more wine rounds and 2 meat rounds",true],
        [25,"Десерт и итоги игры","Dessert and game results"],
        [30,"Свободное время: общение","Free time: mingling"]]},
-  {k:"excl", n:{ru:"Эксклюзивный", en:"Exclusive"}, hours:{ru:"5 часов", en:"5 hours"}, buffet:"Large Set", bwt:"205 г", bru:"11 позиций, 205 г", ben:"11 items, 205 g",
+  {k:"excl", n:{ru:"Эксклюзивный", en:"Exclusive"}, hours:{ru:"4,5 часа", en:"4.5 hours"}, buffet:"Large Set", bwt:"205 г", bru:"11 позиций, 205 г", ben:"11 items, 205 g",
    card:{ru:["5 вин эксклюзивной категории вслепую","Раунд Black Casino","4 отборных мясных отруба с овощами","Салат на выбор","Фуршет Large Set · 11 позиций","Итальянское домашнее мороженое","Вода, чай и кофе"],
          en:["5 exclusive-category wines, tasted blind","Black Casino round","4 prime meat cuts with vegetables","Salad of your choice","Large Set buffet · 11 items","Italian homemade ice cream","Water, tea and coffee"]},
    fine:{ru:"Вино @B@ ₽/бут., порция 50 мл · фуршет 205 г на гостя", en:"Wine @B@ ₽/bottle, 50 ml pour · buffet 205 g per guest"},
@@ -112,7 +112,7 @@ const LEVELS_T = [
        [30,"Перерыв и салат","Break and salad"],
        [80,"Продолжаем: ещё 3 раунда вина, включая Black Casino, и 2 раунда мяса","The game continues: 3 more wine rounds including Black Casino, and 2 meat rounds",true],
        [30,"Десерт и итоги игры","Dessert and game results"],
-       [60,"Свободное время: общение","Free time: mingling"]]}
+       [30,"Свободное время: общение","Free time: mingling"]]}
 ];
 const DISH_EN_T = {
   "3 вина стандартной категории (@B@ ₽/бут.) вслепую, порция 50 мл":"3 standard-category wines (@B@ ₽/bottle) tasted blind, 50 ml pour",
@@ -123,7 +123,7 @@ const DISH_EN_T = {
   "4 отборных мясных отруба эксклюзивной категории с овощами":"4 prime meat cuts of the exclusive category with vegetables",
   "Салат на выбор":"Salad of your choice",
   "Итальянское домашнее мороженое":"Italian homemade ice cream",
-  "4 часа":"4 hours", "5 часов":"5 hours"
+  "4 часа":"4 hours", "4,5 часа":"4.5 hours"
 };
 
 /* Залы: все, кроме ART. Апельсиновый — первым: игра проходит только в нём. */
@@ -337,8 +337,8 @@ ${ONE ? `    {n:"4",  ru:"вина вслепую", en:"wines tasted blind"},
       sub:${sub},
       note:{ru:"Цены за гостя", en:"Prices per guest"},
       intro:${ONE ? `{ru:"Новогодний пакет — Авторский уровень игры. Игра проходит в Апельсиновом зале, вечер длится 4 часа, с приветствием гостей и фуршетом.",
-             en:"The New Year package is the Author’s game level. The game is played in the Orange hall; the evening runs 4 hours, including the guest welcome and the buffet."}` : `{ru:"Игра проходит в Апельсиновом зале. Стандартный и Авторский — 4 часа, Эксклюзивный — 5 часов, с приветствием гостей и фуршетом.",
-             en:"The game is played in the Orange hall. Standard and Author’s run 4 hours, Exclusive 5 hours, including the guest welcome and the buffet."}`},
+             en:"The New Year package is the Author’s game level. The game is played in the Orange hall; the evening runs 4 hours, including the guest welcome and the buffet."}` : `{ru:"Игра проходит в Апельсиновом зале. Стандартный и Авторский — 4 часа, Эксклюзивный — 4,5 часа, с приветствием гостей и фуршетом.",
+             en:"The game is played in the Orange hall. Standard and Author’s run 4 hours, Exclusive 4.5 hours, including the guest welcome and the buffet."}`},
       groups:[
         {head:${ONE ? `{ru:"Винно-мясное казино — Авторский", en:"Meat & Wine Casino — Author’s"}` : `{ru:"Винно-мясное казино — 3 уровня", en:"Meat & Wine Casino — 3 levels"}`}, items:[
 ${items}
