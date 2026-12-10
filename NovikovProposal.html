@@ -1371,7 +1371,8 @@ const priceOf = it => { const s = selOf(it); return s && s.price != null && s.pr
 const isOn = it => it.with ? !!(ST.sel[it.with] && ST.sel[it.with].on) && qtyOf(it) > 0 : !!(selOf(it) && selOf(it).on);
 const ov = (v, d) => v != null && v !== "" ? +v : d;   /* ручная цена поверх цены лендинга */
 /* Сет меню с учётом замен */
-const curSet = () => pkg() && ST.setId ? SRC[ST.kind].SETS[ST.setId] || null : null;
+/* Уровень с единственным сетом (винно-мясное казино: вина, отрубы, мороженое) — сет выбран сам */
+const curSet = () => { const p = pkg(); if (!p) return null; const id = ST.setId || (p.setIds && p.setIds.length === 1 ? p.setIds[0] : ""); return id ? SRC[ST.kind].SETS[id] || null : null; };
 const setDishes = () => { const s = curSet(); return s ? s.d.map((d, i) => ((ST.setDishes || [])[i] || "").trim() || d) : []; };
 const swapCount = () => { const s = curSet(); return s ? setDishes().filter((d, i) => d !== s.d[i]).length : 0; };
 const swapPrice = () => ov(ST.swapPrice, CAT.swap);
@@ -1528,7 +1529,7 @@ function renderForm(){
   let menuHtml = "";
   if (p && p.setIds){
     menuHtml = `<div class="sub">Сет меню</div><div class="fld full"><select id="setId"><option value="">Выбор сета — позже, по согласованию</option>${
-      p.setIds.map(id => SRC[ST.kind].SETS[id] ? `<option value="${id}" ${ST.setId === id ? "selected" : ""}>${esc(SRC[ST.kind].SETS[id].ru)}</option>` : "").join("")}</select></div>`;
+      p.setIds.map(id => SRC[ST.kind].SETS[id] ? `<option value="${id}" ${(ST.setId || (p.setIds.length === 1 ? p.setIds[0] : "")) === id ? "selected" : ""}>${esc(SRC[ST.kind].SETS[id].ru)}</option>` : "").join("")}</select></div>`;
     const s = curSet();
     if (s){
       const cur = setDishes(), sw = swapCount();
@@ -1851,7 +1852,7 @@ function hallPhotos(h, n){
 /* Блоки одного варианта: состав, тайминг, кулинария … смета с итогом */
 function variantBody(H, B, blocks){
   const T = totals(), p = pkg(), C = CAT, ib = includedBuffet(), hs = selHalls();
-  const ff = C.ff.find(f => f.key === ST.ff), set = p && ST.setId ? SRC[ST.kind].SETS[ST.setId] : null;
+  const ff = C.ff.find(f => f.key === ST.ff), set = curSet();
   const bufOn = C.buffet.flatMap(g => g.items).filter(it => isOn(it) && it.key !== (ib||{}).key);
   const softOn = C.soft.filter(isOn), svcOn = C.services.flatMap(g => g.items).filter(isOn);
   const barOn = []; C.bar.forEach(c => c.items.forEach(it => { const b = ST.bar[`${c.h}|${it.name}`]; if (b) barOn.push({c, it, b}); }));
